@@ -30,7 +30,6 @@ def check(cond, ok_msg, bad_msg, warn_only=False):
 df = pd.read_csv(PATH)
 print(f"Bentuk data: {df.shape[0]} baris x {df.shape[1]} kolom\n")
 
-# 1. Struktur
 expected = ["person", "label"] + FEATS
 check(list(df.columns) == expected,
       "Header benar (person, label, f0..f41)",
@@ -39,25 +38,21 @@ if list(df.columns) != expected:
     print("\nHeader salah, hentikan pemeriksaan. Hapus file dan rekam ulang.")
     sys.exit(1)
 
-# 2. Nilai kosong dan tipe data
 X = df[FEATS].apply(pd.to_numeric, errors="coerce")
 check(not X.isna().any().any(), "Semua fitur berupa angka, tidak ada nilai kosong",
       "Ada nilai kosong atau bukan angka pada kolom fitur")
 X = X.fillna(0).values
 
-# 3. Label dan nama orang
 labels_ok = df["label"].astype(str).str.fullmatch(r"[A-Z]").all()
 check(labels_ok, "Semua label berupa satu huruf kapital", "Ada label yang bukan satu huruf kapital")
 print("   Label   :", sorted(df["label"].unique()))
 print("   Person  :", sorted(df["person"].unique()), "(pastikan tidak ada ejaan ganda)\n")
 
-# 4. Normalisasi fitur
 check(np.abs(X).max() <= 1.0001, "Nilai fitur berada dalam rentang [-1, 1]",
       f"Nilai fitur di luar [-1, 1], maksimum = {np.abs(X).max():.3f}")
 check(np.allclose(X[:, :2], 0, atol=1e-6), "Titik pergelangan tangan (f0, f1) = (0, 0)",
       "Titik pergelangan tangan tidak 0, normalisasi mungkin salah")
 
-# 5. Jumlah sampel
 counts = df.groupby(["person", "label"]).size().unstack(fill_value=0)
 print("\nJumlah sampel per orang dan huruf:")
 print(counts.to_string(), "\n")
@@ -67,11 +62,9 @@ check(per_label.min() >= 100, f"Setiap huruf punya >= 100 sampel (minimum {per_l
 check(per_label.max() <= 2 * per_label.min(), "Jumlah sampel antar huruf cukup seimbang",
       f"Jumlah sampel timpang: {per_label.to_dict()}", warn_only=True)
 
-# 6. Duplikat
 dup = df.duplicated(subset=FEATS).mean()
 check(dup < 0.01, f"Duplikat baris wajar ({dup:.1%})", f"Banyak baris duplikat ({dup:.1%})", warn_only=True)
 
-# 7. Variasi per huruf (tangan tidak boleh 'beku' sempurna)
 print("\nVariasi data per huruf (rata-rata simpangan baku fitur):")
 means = {}
 for lab, g in df.groupby("label"):
@@ -80,13 +73,11 @@ for lab, g in df.groupby("label"):
     s = v.std(axis=0).mean()
     check(s >= 0.005, f"{lab}: variasi {s:.3f}", f"{lab}: variasi sangat kecil ({s:.4f}), data mungkin terlalu seragam", warn_only=True)
 
-# 8. Pasangan huruf yang paling mirip
 print("\nPasangan huruf yang bentuk rata-ratanya paling dekat (kandidat tertukar):")
 pairs = sorted(((np.linalg.norm(means[a] - means[b]), a, b) for a, b in combinations(means, 2)))
 for d, a, b in pairs[:5]:
     print(f"   {a}-{b}: jarak {d:.3f}")
 
-# 9. Gambar bentuk rata-rata tiap huruf
 labs = sorted(means)
 n = len(labs)
 cols = min(n, 4)

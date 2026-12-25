@@ -1,8 +1,3 @@
-"""Evaluasi per orang: latih pada satu orang, uji pada orang lain.
-
-Asumsi: data/landmarks.csv punya kolom 'label' dan 'person', dan semua kolom
-angka lainnya adalah fitur landmark. Skrip ini tidak menimpa model di models/.
-"""
 from pathlib import Path
 
 import matplotlib.pyplot as plt
